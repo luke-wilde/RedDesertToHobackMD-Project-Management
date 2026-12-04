@@ -12,13 +12,13 @@ library(lubridate)
 library(readxl)
 
 
-load("C:/Users/lwilde2/Desktop/RDH Database/RD2H_GPSCollarData/RD2H_CleanData.RData")
+load("C:/Users/lwilde2/Documents/RDH Database/RD2H_GPSCollarData/RD2H_CleanData.RData")
 final.sf <- rdh_data.sf
 
 
 #-----------------------#
 # load master and gps data ####
-master <- read.csv("C:/Users/lwilde2/Desktop/RDH Database/RD2H_GPSCollarData/RD2H_AllDeerIDs_11DECEMBER2025.csv")
+master <- read.csv("C:/Users/lwilde2/Documents/RDH Database/RD2H_GPSCollarData/RD2H_AllDeerIDs_15MARCH2026.csv")
 master$StopDate <- as.Date(master$StopDate, format = "%m/%d/%Y")
 alive <- master[which(is.na(master$StopDate)),]
 malf <-  master[which(!master$CollarMalfDate == "" & master$Release.Date == ""),] 
@@ -35,7 +35,7 @@ gps <- final.sf %>% filter(POSIXct > Sys.Date()-720 & POSIXct <= Sys.Date())
 #load("~/PhD_Chapters/Datasets/ChapterThree_Profiles/Data/CaptureData_BodyMorph_2014to2024.RData")
 
 
-setwd("C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Data/Archived_RD2HData/AllCaptures/")
+setwd("C:/Users/lwilde2/Documents/RDH Database/RedDesertToHobackMuleDeerResearchProject/Data/Archived_RD2HData/AllCaptures/")
 D14 <- read_excel("Annual Capture Data/RD2H_MD_Dec2014_CaptureData.xlsx")
 D15 <- read_excel("Annual Capture Data/RD2H_MD_Dec2015_CaptureData.xlsx")
 D16 <- read_excel("Annual Capture Data/RD2H_MD_Dec2016_CaptureData.xlsx")
@@ -49,6 +49,7 @@ D23 <- read_excel("Annual Capture Data/RD2H_MD_Dec2023_CaptureData.xlsx")
 D24 <- read_excel("Annual Capture Data/RD2H_MD_Dec2024_CaptureData.xlsx")
 D25 <- read_excel("Annual Capture Data/RD2H_MD_Dec2025_CaptureData.xlsx")
 
+
 M14 <- read_excel("Annual Capture Data/RD2H_MD_March2014_CaptureData.xlsx")
 M15 <- read_excel("Annual Capture Data/RD2H_MD_March2015_CaptureData.xlsx")
 M16 <- read_excel("Annual Capture Data/RD2H_MD_March2016_CaptureData.xlsx")
@@ -61,6 +62,7 @@ M22 <- read_excel("Annual Capture Data/RD2H_MD_March2022_CaptureData.xlsx")
 M23 <- read_excel("Annual Capture Data/RD2H_MD_March2023_CaptureData.xlsx")
 M24 <- read_excel("Annual Capture Data/RD2H_MD_March2024_CaptureData.xlsx")
 M25 <- read_excel("Annual Capture Data/RD2H_MD_March2025_CaptureData.xlsx")
+M26 <- read_excel("Annual Capture Data/RD2H_MD_March2026_CaptureData.xlsx")
 
 # Format datasets ##
 
@@ -78,13 +80,14 @@ M22 <- M22 %>% filter(GeneralAgeClass %in% c("Adult","Fawn","Yearling")) %>% sel
 M23 <- M23 %>% filter(GeneralAgeClass %in% c("Adult","Fawn","Yearling")) %>% select(CapDate, MetatarsusLength_cm,BodyLength_cm, BodyGirth_cm, NetWeight_lbs, MigrationBehavior, DeerID, scaledIFBFat, Age)
 M24 <- M24 %>% filter(GeneralAgeClass %in% c("Adult","Fawn","Yearling")) %>% select(CapDate, MetatarsusLength_cm,BodyLength_cm, BodyGirth_cm, NetWeight_lbs, MigrationBehavior, DeerID, scaledIFBFat, Age)
 M25 <- M25 %>% filter(GeneralAgeClass %in% c("Adult","Fawn","Yearling")) %>% select(CapDate, MetatarsusLength_cm,BodyLength_cm, BodyGirth_cm, NetWeight_lbs, MigrationBehavior, DeerID, scaledIFBFat, Age)
+M26 <- M26 %>% filter(GeneralAgeClass %in% c("Adult","Fawn","Yearling")) %>% select(CapDate, MetatarsusLength_cm,BodyLength_cm, BodyGirth_cm, NetWeight_lbs, MigrationBehavior, DeerID, scaledIFBFat, Age)
 # x <- data.frame("DeerID" = as.character(c(601, 603, 605,606,607,608,609,610,611,612,613,614,615,616,617,618, 619,620,621,622,623,624,625,626,627,628,629,630,631)), "MigrationStrategy2" = c("Long","Long", "Short","Medium","Medium","Medium","N/A","Short","Long","N/A","N/A","N/A","N/A","Short","Long","N/A","Medium","Long","Medium", "Medium","Long", "Long", "Long","Medium", "Long","Medium","Medium","Long","Long")
 # )
 
 #tmp <- M22 %>% left_join(x, by = "DeerID")
 #M22$MigrationBehavior <- ifelse(tmp$MigrationBehavior =="N/A", tmp$MigrationStrategy2,tmp$MigrationBehavior)
 
-MARall <- rbind(M14, M15, M16, M17, M18, M19, M20, M21, M22, M23,M24,M25) %>% mutate(Year = year(CapDate))
+MARall <- rbind(M14, M15, M16, M17, M18, M19, M20, M21, M22, M23,M24,M25,M26) %>% mutate(Year = year(CapDate))
 MARall$CapEvent <- paste0("Mar", " ", MARall$Year, sep = "")
 
 #Dec
@@ -115,8 +118,8 @@ CAPall %>% dplyr::filter(!is.na(scaledIFBFat)) %>% dplyr::summarise(n = length(u
 
 rec <- CAPall %>% mutate(DeerID = as.numeric(DeerID)) %>% filter(!is.na(DeerID)) %>% dplyr::rename(AID = DeerID) %>% dplyr::mutate(AID = as.numeric(AID)) %>% dplyr::filter(!is.na(AID)) %>% mutate( mY = paste(month(CapDate),"_", year(CapDate), sep = "")) %>% dplyr::select(AID, mY)
 
-recent <- rec %>% filter(mY %in% c("12_2024","3_2025","12_2025"))
-mostrecent <- rec %>% filter(mY %in% c("3_2025","12_2025"))
+recent <- rec %>% filter(mY %in% c("3_2025","12_2025", "3_2026"))
+mostrecent <- rec %>% filter(mY %in% c("12_2025","3_2026"))
 
 record <- recent %>% dplyr::group_by(AID) %>% dplyr::summarise(n = length(unique(mY))) %>% dplyr::filter(AID %in% aliveF$AID) %>% dplyr::arrange(desc(n))
 
@@ -133,28 +136,28 @@ longitudinal <- priority %>% filter(n > 1) #those with >1 and recent captures
 longitudinal %>% dplyr::group_by(Mgtry) %>% dplyr::summarise(n = n())
 
 #add ons
-addons <- priority %>% filter(!AID %in% longitudinal$AID & AID %in% (rec %>% filter(mY == "12_2025") %>% select(AID))$AID) %>% filter(Mgtry != "TBD")
+addons <- priority %>% filter(!AID %in% longitudinal$AID & AID %in% (rec %>% filter(mY == "3_2026") %>% select(AID))$AID) %>% filter(Mgtry != "TBD")
 addons %>% dplyr::group_by(Mgtry) %>% dplyr::summarise(n = n())
 
 #potentials
-potentials <- priority %>% filter(!AID %in% longitudinal$AID & AID %in% (rec %>% filter(mY == "3_2025") %>% select(AID))$AID)
+potentials <- priority %>% filter(!AID %in% longitudinal$AID & AID %in% (rec %>% filter(mY == "12_2025") %>% select(AID))$AID)
 potentials %>% dplyr::group_by(Mgtry) %>% dplyr::summarise(n = n())
 
 
 #-----------------------#
 # prepare lists - additions to catch ####
-BrokenCollars <- rbind(alive,malf) %>% filter(AID %in% c(710, 424, 460,515,529,624,710,529, 737, 747)) %>% select(AID, Mgtry, Fawn.Sex) %>% filter(!AID %in% mostrecent$AID)
-LowVolts <- rbind(alive,malf) %>% filter(AID %in% c(733,741,742,682,626,701,360,752,446)) %>% select(AID, Mgtry, Fawn.Sex) #were none in November 2024
-BadVHF <- rbind(alive,malf) %>% filter(AID %in% c(724)) %>% select(AID, Mgtry, Fawn.Sex)  
+BrokenCollars <- rbind(alive,malf) %>% filter(AID %in% c(970,741,708, 722, 360,743)) %>% select(AID, Mgtry, Fawn.Sex) %>% filter(!AID %in% mostrecent$AID)
+LowVolts <- rbind(alive,malf) %>% filter(AID %in% c(742,748,772,713,701,708,972,812,782)) %>% select(AID, Mgtry, Fawn.Sex) #were none in November 2024
+BadVHF <- rbind(alive,malf) %>% filter(AID %in% c(743)) %>% select(AID, Mgtry, Fawn.Sex)  
 
 longitudinal <- longitudinal %>% filter(!AID %in% c(BrokenCollars$AID,BadVHF$AID)) 
 addons <- addons %>% filter(!AID %in% BrokenCollars$AID)
 potentials <- potentials %>% filter(!AID %in% BrokenCollars$AID)
 
 
-REPLACE <- alive %>% filter(AID %in% c(723,622,669,735,724,717,713,761,447,708,682,742,741,722,707,727,626,360,733,628,748,744,973,541,974,1056,446,725,811,972,970,701,752,904)) %>% select(AID, Mgtry, Fawn.Sex)
-REFIT_DoNotDrop <-  alive %>% filter(AID %in% c(855, 859, 765, 781 )) %>% select(AID, Mgtry, Fawn.Sex) 
-ADULTMALE <- alive %>% filter(AID %in% c(972,974)) %>% select(AID, Mgtry, Fawn.Sex) 
+REPLACE <- alive %>% filter(AID %in% c(970,626,958,628,973,541,1052,735,741,748,708,742,711,733, 709,722, 701, 713, 807,721,810, 806, 712,782,812,813, 805,360,772,743)) %>% select(AID, Mgtry, Fawn.Sex)
+REFIT_DoNotDrop <-  alive %>% filter(AID %in% c(859,972,974)) %>% select(AID, Mgtry, Fawn.Sex) 
+ADULTMALE <- alive %>% filter(AID %in% c(859,972,974)) %>% select(AID, Mgtry, Fawn.Sex) 
 
 longcap <- rbind(longitudinal,addons,priority) %>% mutate(Fawn.Sex = "") %>% select(AID, Mgtry, Fawn.Sex)
 
@@ -168,8 +171,8 @@ CapTheseF %>% dplyr::distinct(AID, Mgtry) %>% filter(!AID %in% c(malf$AID)) %>% 
 
 #================================ Needs =========================================#
 needLong <- 0
-needMedium <- 0
-needShort <- 3
+needMedium <- 4
+needShort <- 5
 #================================================================================#
 
 #-----------------------#

@@ -15,10 +15,10 @@ CheckAgain <- c(000)
 
 #----------------------------------------------#
 #from last capture (USE IN MARCH ONLY)
-PrevFawnsCaught <- data.frame(AID = c(628,752,809,975,813,401,752,761,404,904,713), num = c(1,1,1,1,2,2,1,1,1,1,1))
+PrevFawnsCaught <- data.frame(AID = c(000), num = c(0))
 #----------------------------------------------#
 
-#install.packages("collar", repos = "https://nexus.spdgt.com/repository/spdgt-public/")
+#install.packages(c('assertthat', 'RCurl')); install.packages("collar", repos = "https://nexus.spdgt.com/repository/spdgt-public/")
 
 #load libraries
 packages <- c("tidyverse","collar","stringr", "sf", "lubridate", "mapview", "MoveTools", "MerkleLabGIS", "readxl","devtools")
@@ -40,24 +40,24 @@ select <- dplyr::select
 summarise <- dplyr::summarise
 
 #load function for iridium
-source("C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/RCode/other RCode/Misc/DownloadingIridium_FetchFunction.R")
+source("C:/Users/lwilde2/Documents/RDH Database/RedDesertToHobackMuleDeerResearchProject/RCode/other RCode/Misc/DownloadingIridium_FetchFunction.R")
 
 
 #------------------------SETTINGS--------------------------#
 master <- "RD2H_AllDeerIDs_15MARCH2026.csv"
-gps <- "C:/Users/lwilde2/Desktop/RDH Database/RD2H_GPSCollarData/RD2H_CleanData.RData"
-caplist <- "C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2026/March/RDH_CapList_March2026.csv"
+gps <- "C:/Users/lwilde2/Documents/RDH Database/RD2H_GPSCollarData/RD2H_CleanData.RData"
+caplist <- "C:/Users/lwilde2/Documents/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2026/December/RDH_CapList_December2026.csv"
 
 
 #NEED TO UPDATE - this is from 12.6.2024
-FRS <- "C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Data/Archived_RD2HData/AllCaptures/Fawn Recruitment/RD2H_MD_Fall2025_FawnRecruitment.xlsx" 
+FRS <- "C:/Users/lwilde2/Documents/RDH Database/RedDesertToHobackMuleDeerResearchProject/Data/Archived_RD2HData/AllCaptures/Fawn Recruitment/RD2H_MD_Fall2026_FawnRecruitment.xlsx" 
 
 
 days <- 3 #how many days "tail" are needed
 
 
 #anticipated capture date
-capdate <- as.Date("2026-3-11")
+capdate <- as.Date("2026-12-09")
 
 #---------------------------------------------------------#
 
@@ -69,7 +69,7 @@ fawndata <- read_excel(FRS)
 unique(fawndata$RecruitmentConfidence)
 
 #only keep the most recent, HIGH confidence
-fawndata <- fawndata %>% filter(RecruitmentConfidence %in% c("High")) %>% arrange(DeerID, Date) %>% group_by(DeerID) %>% slice_tail(n=1) %>% rename(AID = DeerID)
+fawndata <- fawndata %>% filter(RecruitmentConfidence %in% c("High", "Medium-High")) %>% arrange(DeerID, Date) %>% group_by(DeerID) %>% slice_tail(n=1) %>% rename(AID = DeerID)
 
 #seperate them out
 DoesWithFawns <- fawndata %>% dplyr::filter(`NumOfOffspring (with Collar)` > 0)
@@ -218,12 +218,13 @@ caplist <- read.csv(caplist)
 #### Settings for fetching locations on Telonics Collars ONLY ####
 #----------------------------------------------------------------#
 
-fldr_out = "C:\\Users\\lwilde2\\Desktop\\TelonicsTemp"## Where you want the temp files stored, this will be emptied after the data are brought into the R environment
+fldr_out = "C:\\Users\\lwilde2\\Desktop\\TelonicsTemp" ## Where you want the temp files stored, this will be emptied after the data are brought into the R environment
 days = days #the number of days worth of daily locations you want (will only affec thow long the "tail" following points is; think tadpoles)
 username = "AnnaOrtega" #log in info for RDH
 password = "n6rW2QSw" #log in info for RDH
 TDC_path= "C:\\Program Files (x86)\\Telonics\\Data Converter\\TDC.exe" #the default area where apps are saved, go to https://www.telonics.com/software/tdc.php to download the TDC and work from there!
 
+start = NULL
 
 #now load the gps files from Telonics
 
@@ -233,11 +234,11 @@ fixes <- fetch_telonics_gstar_positions( username = username,password = password
                                          fldr_out = fldr_out,  
                                          TDC_path = TDC_path,
                                          keep.reports = FALSE,   # if FALSE, will remove all temp files at the end
-                                         start_date = NULL)  # if you put NULL here, you'll get ALL data, if you change the first number to 1, you get only todays data
+                                         start_date = start)  # if you put NULL here, you'll get ALL data, if you change the first number to 1, you get only todays data
 
 #fixes will save to a directory, and you can store that location below as the dir.tdc object. Or you can integrate in the case that Jerod's code loads directly into the R environment
 
-fixes.IR <- fetch_telonics_iridium_positions(username = username,password = password,
+fixes.IR <- fetch_telonics_iridium_positions_LRW(username = username,password = password,
                                              fldr_out = fldr_out,  
                                              TDC_path = TDC_path,
                                              keep.reports = FALSE,   # if FALSE, will remove all temp files at the end
@@ -379,11 +380,18 @@ rm(gps,t)
 #----------------------------------------------------------------#
 #Import master ID list ####
 #----------------------------------------------------------------#
-## Load where the deer ID metadata are stored
-#Set working directory and import csv file
-setwd("C:/Users/lwilde2/Desktop/RDH Database/RD2H_GPSCollarData/")
-DeerID.Data <- read.table(master, header=TRUE, sep=",")
-males <- DeerID.Data %>% filter(Fawn.Sex == "M") %>% select(AID, Fawn.Sex)
+
+fls <- list.files()
+fls_matched <- fls[str_detect(fls, "RD2H_AllDeerIDs_")]
+# Extract date strings, parse, and pick the latest
+latest_file <- fls_matched[
+  which.max(
+    dmy(str_extract(fls_matched, "(?<=RD2H_AllDeerIDs_)[^.]+"))
+  )
+]
+
+
+DeerID.Data <- read.table(latest_file, header=TRUE, sep=",")
 head(DeerID.Data)
 
 #Merge DeerIDs based on unique CllrSrN and range of dates
@@ -418,7 +426,7 @@ sort(unique(mydata$CllrSrN))
 #----------------------------------------------------------------#
 #Identify unique IDs and create empty output dataframe for data in which StopDateTime contains NULL values ####
 #----------------------------------------------------------------#
-library(fuzzyjoin)
+
 library(lubridate)
 
 
@@ -452,56 +460,43 @@ DeerID.Data.active <- DeerID.Data %>% filter(is.na(StopDate))
 #----------------------------#
 # Now clip to only last 60 days ###
 
-final.ta <- final.ta %>% arrange(CllrSrN, POSIXct) %>% group_by(CllrSrN) %>% slice_tail(n = 60)
+final.ta <- final.ta %>% arrange(CllrSrN, POSIXct) %>% group_by(CllrSrN) %>% slice_tail(n = 12*3.5)
 
 #Merge all GPS collar data with Deer ID csv by CllrSrN and between dates FOR INDIV/COLLARS THAT ARE INACTIVE
 # the dates need to be class "Date", be sure to use the backquotes in the match_fun, which tells R what operator to use in place of the "=" sign in the by command
-mydata1 <- fuzzy_inner_join(final.ta, DeerID.Data.inactive, by= c("CllrSrN" = "CllrSrN",
-                                                                 "Date" = "StartDate",
-                                                                 "Date" = "StopDate"),
-                            match_fun = list(`==`,`>=`,`<=`))
 
-#Organize dataframe by CllrSrN, POSIXct, and AID
-mydata1<-mydata1 %>% arrange(AID, POSIXct)
+# Inactive collars: Date must fall within [StartDate, StopDate]
+mydata1 <- final.ta |>
+  ungroup() |>
+  inner_join(
+    DeerID.Data.inactive,
+    by = join_by(CllrSrN, between(Date, StartDate, StopDate)),
+    suffix = c("", ".y")
+  ) |>
+  arrange(AID, POSIXct) |>
+  drop_na(AID) |>
+  distinct(AID, POSIXct, .keep_all = TRUE)
 
-#Omit any deer IDs that are N/A
-mydata1<-mydata1 %>% drop_na(AID)
+# Active collars: Date must be on or after StartDate
+mydata2 <- final.ta |>
+  ungroup() |>
+  inner_join(
+    DeerID.Data.active,
+    by = join_by(CllrSrN, Date >= StartDate),
+    suffix = c("", ".y")
+  ) |>
+  arrange(AID, POSIXct) |>
+  drop_na(AID) |>
+  distinct(AID, POSIXct, .keep_all = TRUE)
 
-#remove duplicates, should be none but you never know! also rename CllrSrN
-mydata1 <- mydata1[!duplicated(mydata1[, c("AID", "POSIXct")]),]
-mydata1 <- mydata1 %>% rename("CllrSrN" = CllrSrN.x)
+mydata <- bind_rows(mydata1, mydata2)
 
-
-# NOW DO THE SAME FOR ACTIVE COLLARS
-
-mydata2 <- fuzzy_inner_join(final.ta, DeerID.Data.active, by= c("CllrSrN" = "CllrSrN",
-                                                               "Date" = "StartDate"),
-                            match_fun = list(`==`,`>=`))
-
-#Organize dataframe by CllrSrN, POSIXct, and AID
-mydata2<-mydata2 %>% arrange(AID, POSIXct)
-
-#Omit any deer IDs that are N/A
-mydata2<-mydata2 %>% drop_na(AID)
-
-#remove duplicates, should be none but you never know! also rename CllrSrN
-mydata2 <- mydata2[!duplicated(mydata2[, c("AID", "POSIXct")]),]
-mydata2 <- mydata2 %>% rename("CllrSrN" = CllrSrN.x)
-
-mydata <- rbind(mydata1, mydata2)
-
-head(mydata)
-str(mydata)
-
-final.gps <- mydata %>% dplyr::select(AID, Mgtry, TagColor, TagNum, CllrSrN, Frequency, Lat, Long, POSIXct, Date, Time)
+final.gps <- mydata |>
+  select(AID, Mgtry, TagColor, TagNum, CllrSrN, Frequency, Lat, Long, POSIXct, Date, Time)
 
 
 summary(final.gps)
 
-#-------------------------#
-#check if any living collars are missing from this - any malf you didnt know!
-DeerID.Data.active %>% filter(!AID %in% final.gps$AID)
-#-----------------------#
 
 #make spatial again
 final.sf <- st_as_sf(final.gps, 
@@ -511,14 +506,14 @@ final.sf <- st_as_sf(final.gps,
 
 #ggplot(final.sf) + geom_sf()
 
-final.sf %>% mutate(Date = str_sub(as.character(POSIXct),1,10), Time = str_sub(as.character(POSIXct),11,19))
+#final.sf %>% mutate(Date = str_sub(as.character(POSIXct),1,10), Time = str_sub(as.character(POSIXct),11,19))
 
 
 
 #keep only those for Fawn recruitment
-final.sf <- final.sf %>% filter(AID %in% caplist$AID)
+final.sf <- final.sf %>% filter(AID %in% DeerID.Data.active$AID & AID %in% c(caplist$AID)) %>% group_by(AID) %>% slice_tail(n=days)
 
-final.sf <- final.sf %>% filter(AID %in% DeerID.Data.active$AID) %>% group_by(AID) %>% slice_tail(n=days)
+
 
 #----------------------------------------------------------------#
 #### Check outputs ####
