@@ -174,14 +174,14 @@ CapThese <- rbind(longcap, BrokenCollars, REFIT_DoNotDrop, REPLACE, ADULTMALE, L
 CapThese <- CapThese %>% distinct(AID, Mgtry, Fawn.Sex)
 
 
-CapTheseF <- CapThese %>% arrange(AID) %>% dplyr::filter(!AID %in% BrokenCollars$AID & !AID %in% LowVolts$AID & !Fawn.Sex %in% c("M"))
+CapTheseF <- CapThese %>% arrange(AID) %>% dplyr::filter(!AID %in% BrokenCollars$AID  & !Fawn.Sex %in% c("M")) #!AID %in% LowVolts$AID
 
 CapTheseF %>% dplyr::distinct(AID, Mgtry) %>% filter(!AID %in% c(malf$AID)) %>% dplyr::group_by(Mgtry) %>% dplyr::summarise(n = n())  
 
 #================================ Needs =========================================#
 needLong <- 0
-needMedium <- 4
-needShort <- 5
+needMedium <- 1
+needShort <- 3
 #================================================================================#
 
 #-----------------------#
@@ -189,16 +189,16 @@ needShort <- 5
 
 gps1 <- gps %>% filter(AID %in% aliveF$AID) %>%   mutate(class = ifelse(AID %in% CapTheseF$AID, "Cap'd", "Option"), AID = as.character(AID)) %>% filter(Month %in% c(7,8,9)) %>% group_by(AID, Date)  %>% sample_n(1) %>% select(Mgtry, AID, class, Date)
   
-x <- gps1 %>% filter(Mgtry  %in% c("Short","Resident") & class == "Cap'd")
-xx <- gps1 %>% filter(Mgtry  %in% c("Short","Resident") & class == "Option")
+x <- gps1 %>% filter(Mgtry  %in% c("Short", "Resident") & class == "Cap'd")
+xx <- gps1 %>% filter(Mgtry  %in% c("Short", "Resident") & class == "Option")
 
 #View(gps %>% filter(class == "Option") %>%  dplyr::select(AID, Mgtry) %>% distinct(AID, Mgtry) %>% arrange(Mgtry, AID))
 mapview(xx, zcol = "AID") +
 mapview(x, col.regions = "grey") #& gps1$AID == "702"
 
-addLong <- c(000)
-addMedium <- c(708,772,782)
-addShort <-  c(742, 812)
+addLong <- c(903)
+addMedium <- c(000)
+addShort <-  c(000)
 
 additions <- c(addLong, addMedium, addShort)
 

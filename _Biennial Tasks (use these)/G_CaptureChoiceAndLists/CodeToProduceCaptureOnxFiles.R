@@ -530,19 +530,32 @@ missing <- caplist %>% filter(!AID %in% final.sf$AID)
 old <- xx %>% filter(daysOld > 3); old 
 
 #replace the missing ones with their point last time
-lastYearpoints <- rdh_data.sf %>% filter(AID %in% missing$AID) %>% filter(Date == as.Date(capdate - 365) | Date == as.Date(capdate - (2*365)) | Date == as.Date(capdate - (3*365))) %>% group_by(AID) %>% sample_n(1) %>% select(AID, geometry)
+lastYearpoints <- tryCatch({
+  rdh_data.sf %>% filter(AID %in% missing$AID) %>% filter(Date == as.Date(capdate - 365) | Date == as.Date(capdate - (2*365)) | Date == as.Date(capdate - (3*365))) %>% group_by(AID) %>% sample_n(1) %>% select(AID, geometry)
+}, error = function(e) {
+  message("Last-year point lookup failed: ", conditionMessage(e))
+  NULL
+})
 
-#find capture location of one with really bad data, no winter record
-# t <- st_read("C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CaptureLocs/March_2023/WY Superior doefawn 632023.GPX")
-# tt <- t %>% filter(name == 4067) %>% mutate(AID = 710) %>% select(AID, geometry) ; rm(t)
+if(is.null(lastYearpoints) || nrow(lastYearpoints) == 0){ badGPS <- NULL; tocap <- final.sf} else{
+  
+  #find capture location of one with really bad data, no winter record
+  # t <- st_read("C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CaptureLocs/March_2023/WY Superior doefawn 632023.GPX")
+  # tt <- t %>% filter(name == 4067) %>% mutate(AID = 710) %>% select(AID, geometry) ; rm(t)
+  
+  badGPS <- rbind(lastYearpoints) #, tt %>% st_transform(., crs = st_crs(lastYearpoints)))
+  
+  #join back in with the other data
+  badGPS <- badGPS %>% left_join(caplist %>% select(AID, Frequency, TagColor, TagNum, CllrSrN), by = "AID") %>% select(AID, Frequency, TagColor, TagNum, CllrSrN, geometry)
+  
+  
+  final.sf <- final.sf %>% select(AID, Frequency, TagColor, TagNum, CllrSrN, geometry)
+  
+  tocap <- rbind(badGPS %>% st_transform(., crs = st_crs(final.sf)), final.sf)
+  
+  
+}
 
-badGPS <- rbind(lastYearpoints) #, tt %>% st_transform(., crs = st_crs(lastYearpoints)))
-
-#join back in with the other data
-badGPS <- badGPS %>% left_join(caplist %>% select(AID, Frequency, TagColor, TagNum, CllrSrN), by = "AID") %>% select(AID, Frequency, TagColor, TagNum, CllrSrN, geometry)
-final.sf <- final.sf %>% select(AID, Frequency, TagColor, TagNum, CllrSrN, geometry)
-
-tocap <- rbind(badGPS %>% st_transform(., crs = st_crs(final.sf)), final.sf)
 
 badVHF = caplist %>% filter(Replace == "Check VHF")
 caplist %>% filter(Replace == "Broken")
@@ -628,20 +641,20 @@ tocap %>% filter(AID %in% Capd)
 
 # kmlPoints(obj=final.point.sp["name"], kmlfile="C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2025/March/Superior_Captures_03042025.kml", kmlname="daily points", name = final.point.sp$name)
 
-st_write(final.point.ll, "C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2026/March/Superior_Capture_11MAR2026.kml", driver = "KML", delete_dsn = TRUE, name = final.point.ll$name)
+st_write(final.point.ll, "C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2026/December/Superior_Capture_09DEC2026.kml", driver = "KML", delete_dsn = TRUE, name = final.point.ll$name)
 
-st_write(broken.point.ll, "C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2026/March/Superior_BrokenCollars_11MAR2026.kml", driver = "KML", delete_dsn = TRUE, name = final.point.ll$name)
+st_write(broken.point.ll, "C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/CapturePlans/2026/December/Superior_BrokenCollars_09DEC2026.kml", driver = "KML", delete_dsn = TRUE, name = final.point.ll$name)
 
 
-# #------------------------------------#
-# # staging areas ####
+# # #------------------------------------#
+# # # staging areas ####
+# # 
+# stag <- st_zm(st_read("C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/other/StagingAreas.kml"),drop = T)
 # 
-stag <- st_zm(st_read("C:/Users/lwilde2/Desktop/RDH Database/RedDesertToHobackMuleDeerResearchProject/Captures/other/StagingAreas.kml"),drop = T)
-
-Staging_Areas <- stag %>% filter(!Name %in% c("Steamboat Mtn N", "Point of Rocks", "Cabin Butte S")) %>% mutate(Lat =  st_coordinates(.)[,2], Long = st_coordinates(.)[,1])
-
-mapview(final.point[,"geometry"], popup = NULL, label = "", col.regions = "yellow2", layer.name = "Collars", legend = FALSE, map.types = c("OpenTopoMap", "Esri.WorldImagery")) +
-  mapview(Staging_Areas, popup = paste(Staging_Areas$Lat, Staging_Areas$Long, sep=", ") , label = Staging_Areas$Name, legend = TRUE, col.regions = "purple2", map.types = c("OpenTopoMap", "Esri.WorldImagery"))
+# Staging_Areas <- stag %>% filter(!Name %in% c("Steamboat Mtn N", "Point of Rocks", "Cabin Butte S")) %>% mutate(Lat =  st_coordinates(.)[,2], Long = st_coordinates(.)[,1])
+# 
+# mapview(final.point[,"geometry"], popup = NULL, label = "", col.regions = "yellow2", layer.name = "Collars", legend = FALSE, map.types = c("OpenTopoMap", "Esri.WorldImagery")) +
+#   mapview(Staging_Areas, popup = paste(Staging_Areas$Lat, Staging_Areas$Long, sep=", ") , label = Staging_Areas$Name, legend = TRUE, col.regions = "purple2", map.types = c("OpenTopoMap", "Esri.WorldImagery"))
 # 
 # #-----------------------#
 # # Pairs to check the next day ####
